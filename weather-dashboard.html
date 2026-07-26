@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Dashboard - Exercise</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 460px; margin: 40px auto; padding: 0 16px; }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; padding: 10px; font-size: 16px; }
+    button { padding: 10px 16px; font-size: 16px; cursor: pointer; }
+    #status { min-height: 24px; margin: 12px 0; color: #000; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 20px; text-align: center; }
+    .card .temp { font-size: 40px; margin: 4px 0; }
+    .card .desc { text-transform: capitalize; color: #555; }
+    .chip { margin: 4px 4px 0 0; padding: 6px 10px; border: 1px solid #ccc; border-radius: 999px; background: #f5f5f5; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Weather Dashboard</h1>
+
+  <form id="search-form">
+    <input id="city-input" type="text" placeholder="Enter a city (e.g. Nairobi)" required />
+    <button type="submit">Search</button>
+  </form>
+
+  <div id="status"></div>  <!-- loading / error messages go here -->
+  <div id="weather"></div> <!-- the weather card goes here -->
+  <div id="recent"></div>  <!-- (bonus) recent searches -->
+
+  <script>
+    // LESSON 12 - CLASSWORK EXERCISE: Weather Dashboard (OpenWeatherMap)
+    // Open this file in a browser. Free key: https://openweathermap.org/api
+    // (A new key can take up to ~1 hour to activate.)
+
+    // STEP 0: paste your free API key here
+    const API_KEY = "8db69d560f220252a3f064b00b9e5c10";
+    const BASE_URL = "https://api.openweathermap.org/data/2.5/weather";
+
+    const form = document.querySelector("#search-form");
+    const input = document.querySelector("#city-input");
+    const statusEl = document.querySelector("#status");
+    const weatherEl = document.querySelector("#weather");
+    const recentEl = document.querySelector("#recent");
+
+    let recentCities = [];
+
+    // STEP 1 - Fetch weather for a city, return the parsed JSON
+    async function getWeather(city) {
+      const url = `${BASE_URL}?q=${city}&units=metric&appid=${API_KEY}`;
+      const response = await fetch(url);
+      
+      if (!response.ok) throw new Error("City not found");
+      
+      return await response.json();
+    }
+
+    // STEP 2 - Render the weather into #weather
+    function renderWeather(data) {
+      const iconUrl = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+      
+      weatherEl.innerHTML = `
+        <div class="card">
+          <h2>${data.name}</h2>
+          <img src="${iconUrl}" alt="${data.weather[0].description}" />
+          <div class="temp">${Math.round(data.main.temp)}°C</div>
+          <div class="desc">${data.weather[0].description}</div>
+          <p>Humidity: ${data.main.humidity}%</p>
+          <p>Wind: ${data.wind.speed} m/s</p>
+        </div>
+      `;
+    }
+
+    // Helper to update recent searches
+    function updateRecent(city) {
+      if (!recentCities.includes(city)) {
+        recentCities.unshift(city);
+        if (recentCities.length > 5) recentCities.pop();
+      }
+      
+      recentEl.innerHTML = recentCities.map(c => `<span class="chip">${c}</span>`).join('');
+      
+      // Add click to search again
+      document.querySelectorAll('.chip').forEach(chip => {
+        chip.onclick = () => {
+          input.value = chip.textContent;
+          form.requestSubmit();
+        }
+      });
+    }
+
+    // STEP 3 + 4 - Handle the form submit with the THREE STATES
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const city = input.value.trim();
+      if (!city) return;
+
+      // LOADING state
+      statusEl.textContent = "Loading...";
+      weatherEl.innerHTML = "";
+
+      try {
+        // SUCCESS state
+        const data = await getWeather(city);
+        statusEl.textContent = "";
+        renderWeather(data);
+        updateRecent(city);
+      } catch (err) {
+        // ERROR state
+        statusEl.textContent = err.message;
+        weatherEl.innerHTML = "";
+      }
+    });
+  </script>
+</body>
+</html>
